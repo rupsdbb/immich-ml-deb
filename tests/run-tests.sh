@@ -10,7 +10,8 @@
 # from a signed repository, start, real predictions, stop/start, upgrade, purge). The
 # container is removed afterwards, also when a test fails.
 #
-# --cache DIR  keeps the test photo between runs (default: next to the package)
+# --cache DIR  keeps the test photo and the Lintian reports between runs (default: test-cache
+#              next to the package, or ~/.cache/immich-ml-tests if that is not writable)
 # --prepare    only build the test machines (images), run nothing
 #
 # Environment as for build-in-container.sh: ENGINE, ENGINE_OPTS, ENGINE_RUN_OPTS (also used
@@ -34,7 +35,13 @@ ENGINE=${ENGINE:-$(command -v docker >/dev/null && echo docker || echo podman)}
 SUDO=${SUDO-$([ "$(id -u)" = 0 ] || echo sudo)}
 # shellcheck disable=SC2086
 eng() { $SUDO "$ENGINE" ${ENGINE_OPTS:-} "$@"; }
-CACHE=${CACHE:-$(dirname "${DEB:-$PWD/x}")/test-cache}; mkdir -p "$CACHE"
+# default: next to the package, or the user's cache when that directory is not writable
+# (the build container writes out/ as root)
+if [ -z "$CACHE" ]; then
+  CACHE=$(dirname "${DEB:-$PWD/x}")/test-cache
+  mkdir -p "$CACHE" 2>/dev/null || CACHE=${XDG_CACHE_HOME:-$HOME/.cache}/immich-ml-tests
+fi
+mkdir -p "$CACHE"
 step() { printf '\n=== %s  %s\n' "$(date +%H:%M:%S)" "$*"; }
 
 # The test photo: a public-domain portrait (Wikimedia Commons, "Albert Einstein Head.jpg",
