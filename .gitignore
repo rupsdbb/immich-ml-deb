@@ -1,0 +1,5 @@
+/ws/
+/tree/
+/config.env
+*.deb
+__pycache__/

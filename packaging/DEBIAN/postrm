@@ -1,0 +1,23 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+set -e
+
+UNIT=immich-machine-learning.service
+
+if [ "$1" = remove ] && [ -d /run/systemd/system ]; then
+	systemctl --system daemon-reload >/dev/null || true
+fi
+
+if [ "$1" = purge ]; then
+	if command -v deb-systemd-helper >/dev/null 2>&1; then
+		deb-systemd-helper purge "$UNIT" >/dev/null || true
+	fi
+	# Downloaded models (systemd keeps a DynamicUser= service's cache under private/).
+	rm -rf /var/cache/private/immich-machine-learning
+	if [ -L /var/cache/immich-machine-learning ] || [ -d /var/cache/immich-machine-learning ]; then
+		rm -rf /var/cache/immich-machine-learning
+	fi
+	rmdir /etc/immich-machine-learning 2>/dev/null || true
+fi
+
+exit 0

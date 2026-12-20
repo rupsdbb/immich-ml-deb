@@ -1,0 +1,126 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Immich (machine-learning service)
+Upstream-Contact: https://github.com/immich-app/immich/issues
+Source: https://github.com/immich-app/immich/tree/main/machine-learning
+Comment: This binary package bundles the Immich machine-learning service @IMMICH_VERSION@,
+ the CPython @PYTHON_VERSION@ interpreter it runs on (python-build-standalone) and the
+ Python packages pinned in upstream's uv.lock. The packaging files are listed first.
+ /usr/share/doc/immich-machine-learning/bundled-components.txt lists every bundled
+ component with its version and the sha256 of the file it came from.
+
+Files: *
+Copyright: Hau Tran and the Immich contributors
+License: AGPL-3.0-only
+
+Files: usr/lib/systemd/system/immich-machine-learning.service
+       etc/immich-machine-learning/*
+       usr/share/doc/immich-machine-learning/*
+       usr/share/lintian/overrides/*
+Copyright: 2026 The immich-machine-learning packaging authors
+License: GPL-3.0-or-later
+
+Files: usr/lib/immich-machine-learning/app/immich_ml/*
+Copyright: Hau Tran and the Immich contributors
+License: AGPL-3.0-only
+Comment: From https://github.com/immich-app/immich, directory machine-learning/.
+
+Files: usr/lib/immich-machine-learning/app/immich_ml/models/ocr/postprocess.py
+Copyright: RapidAI
+           Hau Tran and the Immich contributors
+License: Apache-2.0
+Comment: Vendored by upstream from RapidOCR, as its header says.
+
+Files: usr/lib/immich-machine-learning/app/immich_model/*
+       usr/lib/immich-machine-learning/app/models.yaml
+Copyright: Hau Tran and the Immich contributors
+License: AGPL-3.0-only
+Comment: From https://github.com/immich-app/ml-models (package immich-model), at the
+ commit pinned in upstream's uv.lock.
+
+Files: usr/lib/immich-machine-learning/python/*
+Copyright: 2001-2026 Python Software Foundation
+           Gregory Szorc and the python-build-standalone contributors (build scripts)
+License: PSF-2.0
+Comment: CPython @PYTHON_VERSION@ from python-build-standalone
+ (https://github.com/astral-sh/python-build-standalone), which links these
+ libraries into the interpreter or its extension modules: OpenSSL (Apache-2.0),
+ SQLite (public domain), zlib-ng/zlib (Zlib), bzip2 (bzip2-1.0.6), xz/liblzma
+ (0BSD), libffi (MIT), mpdecimal (BSD-2-Clause), Expat (MIT), ncurses (X11),
+ libedit (BSD-3-Clause), libuuid (BSD-3-Clause) and HACL* (MIT or Apache-2.0).
+ Their licence texts are summarised in python/lib/python3.13/LICENSE.txt and at
+ https://gregoryszorc.com/docs/python-build-standalone/main/. Tk/Tcl, IDLE, the test
+ suite and the dbm modules are removed from the bundled copy.
+
+@BUNDLED@
+
+Files: usr/lib/immich-machine-learning/venv/lib/python3.13/site-packages/numpy.libs/*
+Copyright: 2011-2026 The OpenBLAS Project; 2009-2011 Kazushige Goto (GotoBLAS2)
+License: BSD-3-Clause
+Comment: OpenBLAS, built by the scipy-openblas project, vendored by the numpy wheel.
+
+Files: usr/lib/immich-machine-learning/venv/lib/python3.13/site-packages/opencv_python_headless.libs/*
+Copyright: The FFmpeg developers; Alliance for Open Media; VideoLAN and dav1d authors;
+           The WebM project authors (libvpx); Joe Drago and the libavif authors;
+           The OpenSSL Project; The OpenBLAS Project; Free Software Foundation, Inc.;
+           Glenn Randers-Pehrson and the libpng authors; Intel Corporation, VMware, Inc. (libdrm)
+License: LGPL-2.1-or-later and BSD-2-Clause and BSD-3-Clause and MIT and OpenSSL and Libpng and GPL-3.0-or-later with GCC-exception-3.1 exception
+Comment: Libraries vendored by the opencv-python-headless wheel (auditwheel): FFmpeg's
+ libavcodec, libavformat, libavutil, libswresample, libswscale (LGPL-2.1-or-later);
+ libaom, dav1d, libavif (BSD-2-Clause); libvpx, OpenBLAS (BSD-3-Clause); libdrm (MIT);
+ OpenSSL 1.1.1k libcrypto/libssl (OpenSSL licence); libpng (Libpng); libgfortran
+ (GPL-3.0-or-later with the GCC Runtime Library Exception 3.1) and libquadmath
+ (LGPL-2.1-or-later). The wheel's LICENSE-3RD-PARTY.txt (in its .dist-info) has the
+ texts.
+
+Files: usr/lib/immich-machine-learning/venv/lib/python3.13/site-packages/pillow.libs/*
+Copyright: The libjpeg-turbo project and the Independent JPEG Group; The FreeType Project;
+           The HarfBuzz authors; Marti Maria Saguer (Little CMS); The XZ Utils authors;
+           The OpenJPEG authors; The libpng authors; Sam Leffler, Silicon Graphics, Inc.
+           (LibTIFF); Google Inc. (libwebp, brotli); Meta Platforms, Inc. (zstd);
+           The X.Org Foundation (libXau, libxcb); Joe Drago and the libavif authors
+License: IJG and BSD-3-Clause and Zlib and FTL and MIT and 0BSD and BSD-2-Clause and Libpng and libtiff
+Comment: Libraries vendored by the pillow wheel: libjpeg-turbo (IJG, BSD-3-Clause,
+ Zlib), FreeType (FTL, chosen from FTL or GPL-2.0-or-later), HarfBuzz, Little CMS,
+ brotli, libXau, libxcb (MIT), liblzma (0BSD), OpenJPEG, libavif (BSD-2-Clause),
+ libpng (Libpng), LibTIFF (libtiff), libwebp and zstd (BSD-3-Clause). Texts: the
+ wheel's LICENSE file (in its .dist-info) includes them all.
+
+Files: usr/lib/immich-machine-learning/venv/lib/python3.13/site-packages/shapely.libs/*
+Copyright: 2001-2026 The GEOS authors
+License: LGPL-2.1-or-later
+Comment: GEOS, vendored by the shapely wheel.
+
+License: GPL-3.0-or-later
+ This program is free software: you can redistribute it and/or modify it under the
+ terms of the GNU General Public License as published by the Free Software
+ Foundation, either version 3 of the License, or (at your option) any later version.
+ .
+ This program is distributed in the hope that it will be useful, but WITHOUT ANY
+ WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+ PARTICULAR PURPOSE. See the GNU General Public License for more details.
+ .
+ On Debian systems, the full text of the GNU General Public License version 3 is in
+ /usr/share/common-licenses/GPL-3.
+
+License: AGPL-3.0-only
+ This program is free software: you can redistribute it and/or modify it under the
+ terms of the GNU Affero General Public License as published by the Free Software
+ Foundation, version 3.
+ .
+ This program is distributed in the hope that it will be useful, but WITHOUT ANY
+ WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+ PARTICULAR PURPOSE. See the GNU Affero General Public License for more details.
+ .
+ The full text is at https://www.gnu.org/licenses/agpl-3.0.txt (Debian does not
+ ship it in /usr/share/common-licenses).
+
+License: PSF-2.0
+ The Python Software Foundation License Version 2. The full text, with the history
+ of the software, is in
+ /usr/lib/immich-machine-learning/python/lib/python3.13/LICENSE.txt.
+
+License: Apache-2.0
+ On Debian systems, the full text of the Apache License, Version 2.0 is in
+ /usr/share/common-licenses/Apache-2.0.
+
+@LICENSES@

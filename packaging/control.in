@@ -1,0 +1,21 @@
+Package: immich-machine-learning
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: rupsdbb <158780289+rupsdbb@users.noreply.github.com>
+Installed-Size: @SIZE@
+Depends: @DEPENDS@, init-system-helpers (>= 1.54~)
+Section: graphics
+Priority: optional
+Homepage: https://immich.app/
+Description: Immich machine-learning service (faces, smart search, OCR)
+ The machine-learning service of Immich @UPSTREAM@, the self-hosted photo and
+ video manager, run natively without containers. An Immich server sends it
+ images and search texts over HTTP (port 3003 by default) for face detection
+ and recognition, CLIP smart search and text recognition (OCR). It downloads
+ the models it needs from Hugging Face on first use.
+ .
+ This package runs on the CPU. It bundles its own Python and the exact Python
+ packages pinned by upstream, in /usr/lib/immich-machine-learning. The service
+ is not started at boot unless enabled. It has no authentication and listens
+ only on 127.0.0.1 until configured: allow its port only from the Immich
+ server. Use the version of the Immich server it serves.

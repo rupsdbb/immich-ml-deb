@@ -1,0 +1,66 @@
+# Reviewed licences of the Python distributions bundled in the venv (name as in the wheel
+# metadata, case and -/_ ignored). The build stops on any bundled distribution not listed.
+# Native libraries some wheels vendor (*.libs directories) have their own paragraphs in
+# packaging/copyright.in.
+# name	SPDX licence expression	note
+annotated-doc	MIT
+annotated-types	MIT
+antlr4-python3-runtime	BSD-3-Clause	wheel built from the locked source archive
+anyio	MIT
+certifi	MPL-2.0
+charset-normalizer	MIT
+click	BSD-3-Clause
+colorlog	MIT
+fastapi	MIT
+filelock	MIT
+flatbuffers	Apache-2.0
+fsspec	BSD-3-Clause
+gunicorn	MIT
+h11	MIT
+hf-xet	Apache-2.0
+httpcore	BSD-3-Clause
+httptools	MIT	bundles llhttp (MIT)
+httpx	BSD-3-Clause
+huggingface-hub	Apache-2.0
+idna	BSD-3-Clause
+markdown-it-py	MIT
+mdurl	MIT
+ml-dtypes	Apache-2.0	bundles Eigen (MPL-2.0)
+mpmath	BSD-3-Clause
+numpy	BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0	OpenBLAS in numpy.libs: see its own paragraph
+omegaconf	BSD-3-Clause
+onnx	Apache-2.0
+onnx-ir	Apache-2.0
+onnxruntime	MIT	ThirdPartyNotices.txt in the package lists the code it includes
+onnxscript	MIT
+opencv-python-headless	Apache-2.0 AND MIT	FFmpeg, OpenSSL and other libraries in opencv_python_headless.libs: see their own paragraphs; LICENSE-3RD-PARTY.txt lists all
+opentelemetry-api	Apache-2.0
+orjson	(Apache-2.0 OR MIT) AND MPL-2.0
+packaging	Apache-2.0 OR BSD-2-Clause
+pillow	MIT-CMU	libraries in pillow.libs: see their own paragraph
+pillow-jxl-plugin	GPL-3.0-or-later	bundles libjxl (BSD-3-Clause)
+protobuf	BSD-3-Clause
+pyclipper	MIT	bundles Clipper (BSL-1.0)
+pydantic	MIT
+pydantic-core	MIT
+pydantic-settings	MIT
+pygments	BSD-2-Clause
+python-dotenv	BSD-3-Clause
+python-multipart	Apache-2.0
+pyyaml	MIT
+rapidocr	Apache-2.0
+requests	Apache-2.0
+rich	MIT
+safetensors	Apache-2.0
+shapely	BSD-3-Clause	GEOS in shapely.libs: see its own paragraph
+six	MIT
+starlette	BSD-3-Clause
+sympy	BSD-3-Clause
+tokenizers	Apache-2.0
+tqdm	MPL-2.0 AND MIT
+typing-extensions	PSF-2.0
+typing-inspection	MIT
+urllib3	MIT
+uvicorn	BSD-3-Clause
+uvloop	Apache-2.0 OR MIT	bundles libuv (MIT)
+websockets	BSD-3-Clause

@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: build and test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1"   # weekly: catches upstream downloads or base images that changed
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: build (bookworm container)
+        run: ./build-in-container.sh --suite bookworm --workspace "$RUNNER_TEMP/ws"
+
+      - name: test (bookworm and trixie systemd containers)
+        run: tests/run-tests.sh --suites "bookworm trixie" "$RUNNER_TEMP"/ws/out/immich-machine-learning_*_${{ matrix.arch }}.deb
+
+      - name: keep the package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: immich-machine-learning-${{ matrix.arch }}
+          path: |
+            ${{ runner.temp }}/ws/out/*.deb
+            ${{ runner.temp }}/ws/out/*.sha256
+            ${{ runner.temp }}/ws/out/*.lintian
+            ${{ runner.temp }}/ws/out/test-cache/lintian-*.log
+          retention-days: 7
+          if-no-files-found: ignore

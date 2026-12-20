@@ -1,0 +1,8 @@
+# The Python interpreter bundled into the package: a python-build-standalone release
+# (https://github.com/astral-sh/python-build-standalone), "install_only_stripped" build.
+# The sha256 values were checked against the release's SHA256SUMS file and are the only
+# ones the build accepts.
+PY_RELEASE=20261215
+PY_VERSION=3.13.18
+PY_SHA256_amd64=ff74eb4cbfedf13968cb04545b4626bbcd1c05bf976f7dbaa625cb5143ef44b7
+PY_SHA256_arm64=6ba18019c976442543df14609e3c8d32943a85dff417900cea3fc9290a61748d

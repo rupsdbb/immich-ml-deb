@@ -1,0 +1,66 @@
+[Unit]
+Description=Immich machine learning (face recognition, smart search, OCR)
+Documentation=file:///usr/share/doc/immich-machine-learning/README.Debian
+Documentation=https://docs.immich.app/
+After=network-online.target
+Wants=network-online.target
+# a service that fails at start gives up after 5 tries in 5 minutes instead of looping
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=exec
+# Package defaults; /etc/immich-machine-learning/machine-learning.env (read after them) overrides any.
+Environment=PATH=/usr/lib/immich-machine-learning/venv/bin:/usr/bin:/bin
+Environment=PYTHONPATH=/usr/lib/immich-machine-learning/app
+Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+# no colours and wide lines (tracebacks) in the journal
+Environment=NO_COLOR=1 COLUMNS=160
+Environment=MACHINE_LEARNING_CACHE_FOLDER=/var/cache/immich-machine-learning
+# a dynamic user has no home directory; upstream's settings look one up at import time
+Environment=HOME=/var/cache/immich-machine-learning
+Environment=HF_HOME=/var/cache/immich-machine-learning/hf-cache
+Environment=HF_HUB_DISABLE_TELEMETRY=1
+Environment=MACHINE_LEARNING_MODEL_ARENA=false
+# only this machine until IMMICH_HOST is set in the settings file (no authentication)
+Environment=IMMICH_HOST=127.0.0.1 IMMICH_PORT=3003
+EnvironmentFile=-/etc/immich-machine-learning/machine-learning.env
+ExecStart=/usr/lib/immich-machine-learning/venv/bin/python -m immich_ml
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+
+# Runs as a transient, unprivileged user; writes only to its cache (the downloaded models).
+DynamicUser=yes
+CacheDirectory=immich-machine-learning
+CacheDirectoryMode=0750
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateUsers=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallErrorNumber=EPERM
+RemoveIPC=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,40 @@
+# /usr/lib/immich-machine-learning is a self-contained runtime: a bundled CPython
+# (python-build-standalone) and a venv of upstream's pinned wheels. Debian's python3 is
+# not used (bookworm's is too old for upstream), so Debian's Python packaging rules for
+# shared dist-packages do not apply to it.
+
+# Bytecode is compiled at build time (hash-checked .pyc): the service sees /usr read-only
+# and could not write it at run time. dpkg owns and removes the files.
+immich-machine-learning: package-installs-python-pycache-dir [usr/lib/immich-machine-learning/*]
+
+# The interpreter's and the wheels' binaries are shipped exactly as upstream built them
+# (verified by sha256): not stripped again (auditwheel/patchelf-processed libraries can
+# break when stripped), with upstream's compiler flags, and with the libraries the wheels
+# vendor (listed in debian/copyright and bundled-components.txt).
+immich-machine-learning: unstripped-binary-or-object [usr/lib/immich-machine-learning/*]
+immich-machine-learning: binary-has-unneeded-section * [usr/lib/immich-machine-learning/*]
+immich-machine-learning: static-library-has-unneeded-sections * [usr/lib/immich-machine-learning/*]
+immich-machine-learning: hardening-no-bindnow [usr/lib/immich-machine-learning/*]
+immich-machine-learning: hardening-no-fortify-functions [usr/lib/immich-machine-learning/*]
+immich-machine-learning: hardening-no-pie [usr/lib/immich-machine-learning/python/bin/python3.13]
+immich-machine-learning: spelling-error-in-binary * [usr/lib/immich-machine-learning/*]
+immich-machine-learning: embedded-library * [usr/lib/immich-machine-learning/*]
+immich-machine-learning: library-not-linked-against-libc [usr/lib/immich-machine-learning/*]
+immich-machine-learning: shared-library-lacks-prerequisites [usr/lib/immich-machine-learning/*]
+
+# Module files with a #! line inside the runtime are imported, never run (not executable).
+immich-machine-learning: unusual-interpreter * [usr/lib/immich-machine-learning/*]
+immich-machine-learning: script-not-executable [usr/lib/immich-machine-learning/python/lib/python3.13/ctypes/macholib/fetch_macholib]
+immich-machine-learning: script-not-executable [usr/lib/immich-machine-learning/venv/lib/python3.13/site-packages/tqdm/completion.sh]
+
+# Licence texts, notices and package documentation stay inside each wheel's .dist-info
+# (debian/copyright refers to them there).
+immich-machine-learning: package-contains-documentation-outside-usr-share-doc [usr/lib/immich-machine-learning/*]
+immich-machine-learning: extra-license-file [usr/lib/immich-machine-learning/*]
+
+# Upstream's package layout (python/lib, venv/lib, numpy/lib, test images in sympy).
+immich-machine-learning: repeated-path-segment * [usr/lib/immich-machine-learning/*]
+immich-machine-learning: image-file-in-usr-lib [usr/lib/immich-machine-learning/*]
+
+# Not a package for the Debian archive: there is no bug to close.
+immich-machine-learning: initial-upload-closes-no-bugs

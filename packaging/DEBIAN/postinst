@@ -1,0 +1,28 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+set -e
+
+UNIT=immich-machine-learning.service
+
+if [ "$1" = configure ] || [ "$1" = abort-upgrade ] || [ "$1" = abort-deconfigure ] || [ "$1" = abort-remove ]; then
+	# The service runs on demand: it is never enabled here. "systemctl enable" by the
+	# administrator is remembered across upgrades.
+	if deb-systemd-helper debian-installed "$UNIT"; then
+		if deb-systemd-helper --quiet was-enabled "$UNIT"; then
+			deb-systemd-helper enable "$UNIT" >/dev/null || true
+		else
+			deb-systemd-helper update-state "$UNIT" >/dev/null || true
+		fi
+	else
+		deb-systemd-helper update-state "$UNIT" >/dev/null || true
+	fi
+	if [ -d /run/systemd/system ]; then
+		systemctl --system daemon-reload >/dev/null || true
+		# An upgrade restarts the service only if it was running.
+		if [ -n "$2" ]; then
+			deb-systemd-invoke try-restart "$UNIT" >/dev/null || true
+		fi
+	fi
+fi
+
+exit 0

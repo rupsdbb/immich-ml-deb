@@ -1,0 +1,107 @@
+immich-machine-learning for Debian
+==================================
+
+This package runs the machine-learning service of Immich: face detection and
+recognition, CLIP smart search and OCR, on the CPU, without containers. An Immich
+server elsewhere (or on the same machine) sends it work over HTTP.
+
+Start and stop on demand
+------------------------
+The service is installed but not enabled and not started:
+
+    sudo systemctl start immich-machine-learning     # before running Immich's jobs
+    sudo systemctl stop immich-machine-learning      # when they are done
+
+To run it at every boot instead:
+
+    sudo systemctl enable --now immich-machine-learning
+
+An upgrade restarts the service only if it was running, and keeps it enabled or
+disabled as it was.
+
+Point the Immich server at it
+-----------------------------
+The service listens only on 127.0.0.1 until told otherwise. For an Immich server on
+another machine, first set this machine's LAN address (or 0.0.0.0) as IMMICH_HOST in
+/etc/immich-machine-learning/machine-learning.env, restrict the port (next section)
+and restart the service.
+
+In Immich: Administration -> Settings -> Machine Learning Settings -> URL, enter
+http://<this machine>:3003 and save. Then, after uploads (or once for the whole
+library), run Administration -> Jobs -> Smart Search / Face Detection / OCR with
+"Missing" (or "All" for the first run). Jobs sent while the service is stopped fail
+and are retried by "Missing" later.
+
+Use the same Immich version on both sides: install the immich-machine-learning
+version equal to the Immich server's version (4.0.x with a 4.0.x server). The two
+exchange models and request formats that change between releases. To keep apt from
+upgrading this package ahead of the server:
+
+    sudo apt-mark hold immich-machine-learning      # apt-mark unhold to release it
+
+Security: no authentication
+---------------------------
+The service accepts requests from anyone who can reach its port and has no login.
+Allow port 3003 only from the Immich server, for example with nftables:
+
+    table inet immich_ml {
+      chain input {
+        type filter hook input priority 0; policy accept;
+        tcp dport 3003 ip saddr <immich-server-address> accept
+        tcp dport 3003 drop
+      }
+    }
+
+and let it listen on a LAN address rather than 0.0.0.0 (IMMICH_HOST below). Never
+forward the port from the internet.
+
+Settings
+--------
+/etc/immich-machine-learning/machine-learning.env (a systemd environment file;
+restart the service after changes). Every MACHINE_LEARNING_* variable of upstream
+Immich works; the file lists the common ones:
+  IMMICH_HOST, IMMICH_PORT          listen address (default 127.0.0.1: this machine
+                                    only) and port (3003)
+  MACHINE_LEARNING_MODEL_REVISION   model revision on Hugging Face (default v2)
+  MACHINE_LEARNING_MODEL_TTL        seconds a model stays loaded when idle (300;
+                                    0 = never unload)
+  MACHINE_LEARNING_REQUEST_THREADS, MACHINE_LEARNING_MODEL_INTRA_OP_THREADS
+                                    CPU use
+  MACHINE_LEARNING_PRELOAD__...     load models at start instead of first use
+
+To override the unit itself (for example to cap memory or CPU):
+    sudo systemctl edit immich-machine-learning
+    [Service]
+    MemoryHigh=6G
+    CPUQuota=300%
+
+Models
+------
+Models are downloaded from Hugging Face (immich-app/...) on first use and kept in
+/var/cache/immich-machine-learning (about 1 GB for the default face, CLIP and OCR
+models; larger CLIP models take more). Deleting that directory while the service is
+stopped is safe: models are downloaded again when needed. Purging the package
+removes it.
+
+Sandbox
+-------
+The service runs as a transient user (DynamicUser=), with a read-only system,
+private /tmp and devices, no capabilities, a system-call filter and memory that
+cannot be both writable and executable. It writes only to its cache directory.
+`systemd-analyze security immich-machine-learning` shows the details.
+
+Logs
+----
+    journalctl -u immich-machine-learning -f
+
+Contents
+--------
+/usr/lib/immich-machine-learning holds the service code (app/), the bundled Python
+interpreter (python/) and its virtual environment with the Python packages pinned by
+upstream (venv/). build-info records the upstream release and commit;
+/usr/share/doc/immich-machine-learning/bundled-components.txt lists every bundled
+component with its version and licence.
+
+The bundled Python and libraries are updated by new package builds, not by Debian's
+security updates. The service makes outgoing connections only to Hugging Face, for
+model downloads.
