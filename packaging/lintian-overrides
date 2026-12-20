@@ -16,7 +16,8 @@ immich-machine-learning: binary-has-unneeded-section * [usr/lib/immich-machine-l
 immich-machine-learning: static-library-has-unneeded-sections * [usr/lib/immich-machine-learning/*]
 immich-machine-learning: hardening-no-bindnow [usr/lib/immich-machine-learning/*]
 immich-machine-learning: hardening-no-fortify-functions [usr/lib/immich-machine-learning/*]
-immich-machine-learning: hardening-no-pie [usr/lib/immich-machine-learning/python/bin/python3.13]
+# (amd64 only: the arm64 interpreter of python-build-standalone is built as PIE)
+immich-machine-learning [amd64]: hardening-no-pie [usr/lib/immich-machine-learning/python/bin/python3.13]
 immich-machine-learning: spelling-error-in-binary * [usr/lib/immich-machine-learning/*]
 immich-machine-learning: embedded-library * [usr/lib/immich-machine-learning/*]
 immich-machine-learning: library-not-linked-against-libc [usr/lib/immich-machine-learning/*]
