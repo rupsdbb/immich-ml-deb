@@ -5,3 +5,4 @@
 #
 # version  tag     tag commit                                ml-models commit (immich-model)            uv.lock sha256                                                    pyproject.toml sha256                                             reviewed
 4.0.0	v4.0.0	5442733f593aea9b5e826e476fc23ec2e21408da	0de5234e6cc35ebc24edf6251e151df784559cb9	3bd2a0ab132e09e3f56bf2861a909dac4134db1719355577bfa7582ba505cd19	e3492052bc6aff971a7b4fab23e3cd73e09cf66bb97c08610a7f7376862a1d41	2026-12-19
+4.0.1	v4.0.1	276e3c4d6ad2090ae82fbd530a3cef6912ecae1a	0de5234e6cc35ebc24edf6251e151df784559cb9	cdb92ca475ff0b545ccf522ace450713d9a785cd2c6c94ab1a2a3cfc99f77dfd	fece9ac25064f849bd7052e5ce4afc1d99c06f26bca8267c1ce878a8da840090	2026-12-22

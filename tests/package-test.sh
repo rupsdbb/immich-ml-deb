@@ -116,4 +116,8 @@ done
 [ ${#left[@]} = 0 ] || fail "left after purge: ${left[*]}"
 if dpkg -s $PKG >/dev/null 2>&1; then fail "still installed according to dpkg"; fi
 ok "purged: no files, configuration, cache or unit links left"
+# leave the machine as it was for the next tests
+rm -f /etc/apt/sources.list.d/immich-ml-$SUITE.sources; rm -rf "$REPO" "$WORKKIT" "$GNUPGHOME"
+apt-get update -qq >/dev/null 2>&1 || true
+
 printf '\nALL PACKAGE TESTS PASSED (%s, %s)\n' "$SUITE" "$v"

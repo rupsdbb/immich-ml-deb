@@ -12,8 +12,8 @@ jobs run.
 | | |
 |---|---|
 | Upstream | [immich-app/immich](https://github.com/immich-app/immich), directory `machine-learning/` |
-| Reviewed releases | [`upstream-reviewed.tsv`](upstream-reviewed.tsv) (currently 4.0.0, tag `v4.0.0`, commit `5442733f`) |
-| Package version | the upstream version plus a Debian revision: `4.0.0-1` |
+| Reviewed releases | [`upstream-reviewed.tsv`](upstream-reviewed.tsv) (currently 4.0.1, tag `v4.0.1`, commit `276e3c4d`; 4.0.0 before it) |
+| Package version | the upstream version plus a Debian revision: `4.0.1-1` |
 | Installed to | `/usr/lib/immich-machine-learning` (app, bundled Python, venv) |
 | Service | `immich-machine-learning.service`, port 3003, **not enabled at boot** |
 | Settings | `/etc/immich-machine-learning/machine-learning.env` |
@@ -144,7 +144,7 @@ Requirements: Docker or Podman, and network access to GitHub and PyPI.
 
 ```bash
 ./build-in-container.sh                      # newest reviewed release, bookworm container, ./ws
-./build-in-container.sh 4.0.0 --suite trixie --workspace /big/disk/ws --tree-dir /big/disk/tree
+./build-in-container.sh 4.0.1 --suite trixie --workspace /big/disk/ws --tree-dir /big/disk/tree
 ```
 
 It runs [`build-immich-ml-deb.sh`](build-immich-ml-deb.sh) as root in a throw-away
@@ -164,7 +164,7 @@ For arm64, build on an arm64 machine (or let the CI do it).
 ## Publishing
 
 ```bash
-./publish-immich-ml-deb.sh --init --url http://<repo-host>/immich-ml ws/out/immich-machine-learning_4.0.0-1_amd64.deb
+./publish-immich-ml-deb.sh --init --url http://<repo-host>/immich-ml ws/out/immich-machine-learning_4.0.1-1_amd64.deb
 ```
 
 Creates `/srv/apt/immich-ml` (root-owned) with the suites `bookworm` and `trixie`. On
@@ -181,7 +181,7 @@ runs at a time.
 ## Tests
 
 ```bash
-tests/run-tests.sh ws/out/immich-machine-learning_4.0.0-1_amd64.deb
+tests/run-tests.sh ws/out/immich-machine-learning_4.0.1-1_amd64.deb
 ```
 
 For bookworm and trixie, each in a fresh systemd container:
@@ -200,24 +200,58 @@ For bookworm and trixie, each in a fresh systemd container:
    enabled state and model cache are kept, and the running service is restarted;
 7. purge: no files, configuration, cache or unit links are left.
 
+With `--upgrade-from <previous release>.deb` the run also tests the real upgrade with apt
+([`tests/upgrade-test.sh`](tests/upgrade-test.sh)): the earlier release installed, configured,
+enabled and running with its models, then the new one from the same signed repository.
+The settings, the enabled state and the model cache must be kept, the service restarted,
+and predictions must work without downloading the models again.
+
 The test photo is a public-domain portrait from Wikimedia Commons, downloaded at test
 time and pinned by sha256.
 
 ## CI
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) builds and tests on amd64 and
-arm64 GitHub runners (bookworm build container, tests on bookworm and trixie) for pushes
-and pull requests, and keeps the built packages as workflow artifacts for 7 days.
+arm64 GitHub runners (bookworm build container, tests on bookworm and trixie) for pushes,
+pull requests and weekly, and keeps the built packages as workflow artifacts for 7 days.
+A daily job runs the release watch (see below).
 
 ## A new upstream release
 
-1. Read the release's changes to `machine-learning/` (above all `pyproject.toml` and
-   `uv.lock`).
-2. Add a line to `upstream-reviewed.tsv` (tag commit, ml-models commit from `uv.lock`,
-   sha256 of `uv.lock` and `pyproject.toml`).
-3. Add a `packaging/changelog` entry (`<version>-1`).
-4. Build; add any new distributions the build names to `packaging/licenses.tsv`.
-5. Run the tests, then publish. Upgrade the service together with the Immich server.
+```bash
+./watch-immich-ml-releases.sh
+```
+
+It looks up Immich's stable releases (from the tags of upstream's git repository; a small
+partial clone is kept in `~/.cache/immich-ml-watch`) and compares `machine-learning/` of
+each release newer than the last reviewed one with that reviewed release. Its report:
+
+- the service code changes and the release's machine-learning commits;
+- runtime dependency changes in `uv.lock` (the `cpu` extra, no dependency groups):
+  added, removed and updated packages, each checked for a wheel the bundled Python can
+  use on amd64 and arm64 with bookworm's glibc, and for a reviewed licence;
+- a different Python version (`.python-version`, `requires-python`, the Python of
+  upstream's image) than `python.pins`, and a new ml-models commit for immich-model;
+- upstream `Dockerfile` changes other than base-image digests, and new, removed or
+  changed settings (`MACHINE_LEARNING_*`) in `immich_ml/config.py`.
+
+The verdict per release:
+
+| Verdict | Meaning |
+|---|---|
+| `ROUTINE` | code and version numbers only |
+| `REVIEW` | dependency or Dockerfile changes the kit most likely handles; read them first |
+| `KIT-CHANGE` | the kit must be adapted first (another Python, a package without a usable wheel, a licence to review, …); the build would refuse or break |
+
+After reading the report, `--accept <version>` adds the release's line to
+`upstream-reviewed.tsv` (tag commit, ml-models commit, `uv.lock` and `pyproject.toml`
+sha256) and a changelog entry `<version>-1` (read and edit it); it refuses a
+`KIT-CHANGE` release. Then build, test (with `--upgrade-from` the previous package),
+publish, and upgrade the service together with the Immich server.
+
+Exit status: 0 nothing new, 10 a release to accept, 20 kit changes needed. The CI
+workflow runs the watch daily and fails on purpose when there is a new release, so GitHub
+sends its notification of a failed scheduled run.
 
 ## Layout
 
@@ -227,9 +261,12 @@ build-immich-ml-deb.sh     the build (runs as root in that container)
 publish-immich-ml-deb.sh   signed APT repository
 upstream-reviewed.tsv      reviewed upstream releases and their pins
 python.pins                bundled Python: release and sha256 per architecture
+watch-immich-ml-releases.sh  new upstream releases: what changed, verdict, review line
+lib/watch.py               the analysis behind it
 lib/lockwheels.py          wheels from uv.lock, hash-verified
 lib/bundled.py             debian/copyright and the list of bundled components
 packaging/                 unit, settings, maintainer scripts, control, changelog,
                            copyright template, licence review, Lintian overrides
-tests/                     container tests (run-tests.sh, package-test.sh, predict-test.py)
+tests/                     container tests (run-tests.sh, publish-test.sh, package-test.sh,
+                           upgrade-test.sh, predict-test.py)
 ```

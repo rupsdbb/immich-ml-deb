@@ -13,6 +13,9 @@
 # --cache DIR  keeps the test photo and the Lintian reports between runs (default: test-cache
 #              next to the package, or ~/.cache/immich-ml-tests if that is not writable)
 # --prepare    only build the test machines (images), run nothing
+# --upgrade-from OLD.deb
+#              afterwards also test the upgrade from that earlier release with apt
+#              (tests/upgrade-test.sh): settings, enabled state and models kept
 #
 # Environment as for build-in-container.sh: ENGINE, ENGINE_OPTS, ENGINE_RUN_OPTS (also used
 # for building the test images), SUDO, APT_CONF, and
@@ -20,16 +23,18 @@
 # deb.debian.org).
 set -euo pipefail
 KIT=$(cd "$(dirname "$0")/.." && pwd)
-SUITES="bookworm trixie"; CACHE=""; DEB=""; PREPARE=0
+SUITES="bookworm trixie"; CACHE=""; DEB=""; PREPARE=0; OLD=""
 while [ $# -gt 0 ]; do
   case $1 in
     --suites) SUITES=$2; shift 2 ;;
     --cache) CACHE=$2; shift 2 ;;
     --prepare) PREPARE=1; shift ;;
+    --upgrade-from) OLD=$(realpath "$2"); shift 2 ;;
     -h|--help) awk 'NR > 2 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0"; exit 0 ;;
     *) DEB=$(realpath "$1"); shift ;;
   esac
 done
+[ -z "$OLD" ] || [ -f "$OLD" ] || { echo "--upgrade-from: $OLD not found" >&2; exit 2; }
 [ "$PREPARE" = 1 ] || [ -f "$DEB" ] || { echo "usage: $0 [--suites LIST] PACKAGE.deb" >&2; exit 2; }
 ENGINE=${ENGINE:-$(command -v docker >/dev/null && echo docker || echo podman)}
 SUDO=${SUDO-$([ "$(id -u)" = 0 ] || echo sudo)}
@@ -78,6 +83,7 @@ for SUITE in $SUITES; do
   SYSD=(--systemd=always); [[ $ENGINE == *podman* ]] || SYSD=(--cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw)
   eng run ${ENGINE_RUN_OPTS:-} -d --name "$CT" --privileged "${SYSD[@]}" \
     -v "$KIT:/kit:ro" -v "$(dirname "$DEB"):/out:ro" -v "$FACE:/test/face.jpg:ro" \
+    ${OLD:+-v "$(dirname "$OLD"):/old:ro"} \
     "immich-ml-test-$SUITE" >/dev/null
   for _ in $(seq 90); do
     case $(eng exec "$CT" systemctl is-system-running 2>/dev/null || true) in running|degraded) break ;; esac
@@ -97,6 +103,10 @@ for SUITE in $SUITES; do
 
   step "$SUITE: package tests"
   eng exec "$CT" bash /kit/tests/package-test.sh "$SUITE" "/out/$(basename "$DEB")" /test/face.jpg
+  if [ -n "$OLD" ]; then
+    step "$SUITE: upgrade test from $(basename "$OLD")"
+    eng exec "$CT" bash /kit/tests/upgrade-test.sh "$SUITE" "/old/$(basename "$OLD")" "/out/$(basename "$DEB")" /test/face.jpg
+  fi
   eng rm -f "$CT" >/dev/null; CT=""
 done
 if [ "$PREPARE" = 1 ]; then step "test machines ready ($SUITES)"; else step "ALL TESTS PASSED ($SUITES)"; fi

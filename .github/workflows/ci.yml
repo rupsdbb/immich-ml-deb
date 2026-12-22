@@ -6,14 +6,39 @@ on:
   pull_request:
   workflow_dispatch:
   schedule:
-    - cron: "17 4 * * 1"   # weekly: catches upstream downloads or base images that changed
+    - cron: "17 4 * * 1"   # weekly: build and test (catches upstream downloads that changed)
+    - cron: "41 5 * * *"   # daily: look for new upstream Immich releases (job "watch")
 
 permissions:
   contents: read
 
 jobs:
+  watch:
+    name: new upstream releases
+    # Fails on purpose when there is a new release, so that GitHub sends its usual
+    # notification of a failed scheduled run; the log has the report and the verdict.
+    if: github.event_name == 'schedule' && github.event.schedule == '41 5 * * *' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: compare upstream with upstream-reviewed.tsv
+        run: |
+          rc=0; ./watch-immich-ml-releases.sh > watch.txt 2>&1 || rc=$?
+          cat watch.txt
+          summary=$(grep '^=== ' watch.txt | sed 's/^=== //' | paste -sd ';' -)
+          case $rc in
+            0)  echo "::notice::no upstream Immich release newer than the reviewed one" ;;
+            10) echo "::error::new upstream Immich release to review and accept: $summary"; exit 1 ;;
+            20) echo "::error::new upstream Immich release needs kit changes first: $summary"; exit 1 ;;
+            *)  echo "::error::the release watch failed (exit $rc)"; exit "$rc" ;;
+          esac
+
   package:
     name: ${{ matrix.arch }}
+    if: github.event_name != 'schedule' || github.event.schedule == '17 4 * * 1'
     strategy:
       fail-fast: false
       matrix:
